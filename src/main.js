@@ -156,22 +156,29 @@ function initApp() {
   });
 
   // 6. LIVE RETRO ARCADE COUNTDOWN TIMER
-  // Target: January 9, 2027 at 7:00 AM IST (Indian Standard Time, UTC+5:30)
-  const targetDate = new Date('2027-01-09T07:00:00+05:30').getTime();
+  // Target: January 23, 2027 at 08:00 AM IST (Asia/Kolkata, UTC+05:30)
+  const targetDate = new Date('2027-01-23T08:00:00+05:30').getTime();
   let countdownTimerId = null;
+
+  function stopCountdown() {
+    if (countdownTimerId !== null) {
+      clearInterval(countdownTimerId);
+      countdownTimerId = null;
+    }
+  }
 
   function updateCountdown() {
     const countdownEl = document.getElementById('arcade-countdown');
-    if (!countdownEl) return;
+    if (!countdownEl || !countdownEl.isConnected) {
+      stopCountdown();
+      return;
+    }
 
     const now = Date.now();
     const distance = targetDate - now;
 
     if (distance <= 0) {
-      if (countdownTimerId) {
-        clearInterval(countdownTimerId);
-        countdownTimerId = null;
-      }
+      stopCountdown();
       countdownEl.innerHTML = `
         <div class="timer-header">
           <span class="timer-led-dot"></span>
@@ -201,8 +208,18 @@ function initApp() {
     if (sEl) sEl.textContent = String(seconds).padStart(2, '0');
   }
 
-  updateCountdown();
-  countdownTimerId = setInterval(updateCountdown, 1000);
+  function startCountdown() {
+    updateCountdown();
+    if (countdownTimerId === null && targetDate - Date.now() > 0) {
+      countdownTimerId = setInterval(updateCountdown, 1000);
+    }
+  }
+
+  startCountdown();
+  window.addEventListener('pagehide', stopCountdown);
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) startCountdown();
+  });
 
   // 7. MOBILE NAVIGATION DRAWER
   const hamburgerBtn = document.getElementById('hamburger-btn');
